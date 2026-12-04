@@ -143,10 +143,10 @@ func (r *networkListResource) Create(ctx context.Context, req resource.CreateReq
 
 	createNetworkListResponse, response, err := r.client.networkListApi.DefaultAPI.NetworkListsPost(ctx).CreateNetworkListsRequest(networkListRequest).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			createNetworkListResponse, response, err = utils.RetryOn429(func() (*networklist.NetworkListsResponse, *http.Response, error) {
 				return r.client.networkListApi.DefaultAPI.NetworkListsPost(ctx).CreateNetworkListsRequest(networkListRequest).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -222,10 +222,10 @@ func (r *networkListResource) Read(ctx context.Context, req resource.ReadRequest
 			resp.State.RemoveResource(ctx)
 			return
 		}
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			getNetworkList, response, err = utils.RetryOn429(func() (*networklist.NetworkListUuidResponse, *http.Response, error) {
 				return r.client.networkListApi.DefaultAPI.NetworkListsUuidGet(ctx, networkListId).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -338,10 +338,10 @@ func (r *networkListResource) Update(ctx context.Context, req resource.UpdateReq
 
 	updateNetworkList, response, err := r.client.networkListApi.DefaultAPI.NetworkListsUuidPut(ctx, networkListId).CreateNetworkListsRequest(networkListRequest).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			updateNetworkList, response, err = utils.RetryOn429(func() (*networklist.NetworkListsResponse, *http.Response, error) {
 				return r.client.networkListApi.DefaultAPI.NetworkListsUuidPut(ctx, networkListId).CreateNetworkListsRequest(networkListRequest).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -413,10 +413,10 @@ func (r *networkListResource) Delete(ctx context.Context, req resource.DeleteReq
 
 	response, err := r.client.networkListApi.DefaultAPI.NetworkListsUuidDelete(ctx, networkListId).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			response, err = utils.RetryOn429Delete(func() (*http.Response, error) {
 				return r.client.networkListApi.DefaultAPI.NetworkListsUuidDelete(ctx, networkListId).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here

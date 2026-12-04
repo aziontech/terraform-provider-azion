@@ -161,10 +161,10 @@ func (r *edgeFirewallResource) Create(ctx context.Context, req resource.CreateRe
 	}
 	edgeFirewallResponse, response, err := r.client.edgeFirewallApi.DefaultAPI.EdgeFirewallPost(ctx).CreateEdgeFirewallRequest(edgeFirewallRequest).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			edgeFirewallResponse, response, err = utils.RetryOn429(func() (*edgefirewall.EdgeFirewallResponse, *http.Response, error) {
 				return r.client.edgeFirewallApi.DefaultAPI.EdgeFirewallPost(ctx).CreateEdgeFirewallRequest(edgeFirewallRequest).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -243,10 +243,10 @@ func (r *edgeFirewallResource) Read(ctx context.Context, req resource.ReadReques
 			resp.State.RemoveResource(ctx)
 			return
 		}
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			edgeFirewallResponse, response, err = utils.RetryOn429(func() (*edgefirewall.EdgeFirewallResponse, *http.Response, error) {
 				return r.client.edgeFirewallApi.DefaultAPI.EdgeFirewallUuidGet(ctx, edgeFirewallID).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -341,10 +341,10 @@ func (r *edgeFirewallResource) Update(ctx context.Context, req resource.UpdateRe
 
 	edgeFirewallResponse, response, err := r.client.edgeFirewallApi.DefaultAPI.EdgeFirewallUuidPut(ctx, edgeFirewallID).UpdateEdgeFirewallRequest(edgeFirewallRequest).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			edgeFirewallResponse, response, err = utils.RetryOn429(func() (*edgefirewall.EdgeFirewallResponse, *http.Response, error) {
 				return r.client.edgeFirewallApi.DefaultAPI.EdgeFirewallUuidPut(ctx, edgeFirewallID).UpdateEdgeFirewallRequest(edgeFirewallRequest).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -419,10 +419,10 @@ func (r *edgeFirewallResource) Delete(ctx context.Context, req resource.DeleteRe
 
 	response, err := r.client.edgeFirewallApi.DefaultAPI.EdgeFirewallUuidDelete(ctx, edgeFirewallID).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			response, err = utils.RetryOn429Delete(func() (*http.Response, error) {
 				return r.client.edgeFirewallApi.DefaultAPI.EdgeFirewallUuidDelete(ctx, edgeFirewallID).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here

@@ -147,10 +147,10 @@ func (r *zoneResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 	createZone, response, err := r.client.idnsApi.ZonesAPI.PostZone(ctx).Zone(zone).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			createZone, response, err = utils.RetryOn429(func() (*idns.PostOrPutZoneResponse, *http.Response, error) {
 				return r.client.idnsApi.ZonesAPI.PostZone(ctx).Zone(zone).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -233,10 +233,10 @@ func (r *zoneResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 			resp.State.RemoveResource(ctx)
 			return
 		}
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			order, response, err = utils.RetryOn429(func() (*idns.GetZoneResponse, *http.Response, error) {
 				return r.client.idnsApi.ZonesAPI.GetZone(ctx, int32(idPlan)).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -315,10 +315,10 @@ func (r *zoneResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	updateZone, response, err := r.client.idnsApi.ZonesAPI.
 		PutZone(ctx, int32(idPlan)).Zone(zone).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			updateZone, response, err = utils.RetryOn429(func() (*idns.PostOrPutZoneResponse, *http.Response, error) {
 				return r.client.idnsApi.ZonesAPI.PutZone(ctx, int32(idPlan)).Zone(zone).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -393,10 +393,10 @@ func (r *zoneResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 
 	_, response, err := r.client.idnsApi.ZonesAPI.DeleteZone(ctx, zoneID).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			_, response, err = utils.RetryOn429(func() (string, *http.Response, error) {
 				return r.client.idnsApi.ZonesAPI.DeleteZone(ctx, zoneID).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here

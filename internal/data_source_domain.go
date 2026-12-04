@@ -122,10 +122,10 @@ func (d *DomainDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 
 	domainResponse, response, err := d.client.domainsApi.DomainsAPI.GetDomain(ctx, getDomainId.ValueString()).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			domainResponse, response, err = utils.RetryOn429(func() (*domains.DomainResponseWithResult, *http.Response, error) {
 				return d.client.domainsApi.DomainsAPI.GetDomain(ctx, getDomainId.ValueString()).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here

@@ -226,12 +226,12 @@ func (r *edgeApplicationResource) Create(ctx context.Context, req resource.Creat
 		EdgeApplicationsMainSettingsAPI.EdgeApplicationsPost(ctx).
 		CreateApplicationRequest(edgeApplication).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			createEdgeApplication, response, err = utils.RetryOn429(func() (*edgeapplications.CreateApplicationResult, *http.Response, error) {
 				return r.client.edgeApplicationsApi.
 					EdgeApplicationsMainSettingsAPI.EdgeApplicationsPost(ctx).
 					CreateApplicationRequest(edgeApplication).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -296,6 +296,14 @@ func (r *edgeApplicationResource) Create(ctx context.Context, req resource.Creat
 		EdgeApplicationsMainSettingsAPI.
 		EdgeApplicationsIdPatch(ctx, ID).
 		ApplicationUpdateRequest(requestUpdate).Execute() //nolint
+	if err != nil && utils.IsRetryableResponse(response) {
+		updateEdgeApplication, response, err = utils.RetryOn429(func() (*edgeapplications.ApplicationUpdateResponse, *http.Response, error) {
+			return r.client.edgeApplicationsApi.
+				EdgeApplicationsMainSettingsAPI.
+				EdgeApplicationsIdPatch(ctx, ID).
+				ApplicationUpdateRequest(requestUpdate).Execute() //nolint
+		})
+	}
 	if err != nil {
 		bodyBytes, errReadAll := io.ReadAll(response.Body)
 		if errReadAll != nil {
@@ -396,10 +404,10 @@ func (r *edgeApplicationResource) Read(ctx context.Context, req resource.ReadReq
 			resp.State.RemoveResource(ctx)
 			return
 		}
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			stateEdgeApplication, response, err = utils.RetryOn429(func() (*edgeapplications.GetApplicationResponse, *http.Response, error) {
 				return r.client.edgeApplicationsApi.EdgeApplicationsMainSettingsAPI.EdgeApplicationsIdGet(ctx, state.ID.ValueString()).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -509,13 +517,13 @@ func (r *edgeApplicationResource) Update(ctx context.Context, req resource.Updat
 		EdgeApplicationsIdPut(ctx, plan.ID.ValueString()).
 		ApplicationPutRequest(edgeApplication).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			updateEdgeApplication, response, err = utils.RetryOn429(func() (*edgeapplications.ApplicationPutResult, *http.Response, error) {
 				return r.client.edgeApplicationsApi.
 					EdgeApplicationsMainSettingsAPI.
 					EdgeApplicationsIdPut(ctx, plan.ID.ValueString()).
 					ApplicationPutRequest(edgeApplication).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here
@@ -592,10 +600,10 @@ func (r *edgeApplicationResource) Delete(ctx context.Context, req resource.Delet
 	response, err := r.client.edgeApplicationsApi.EdgeApplicationsMainSettingsAPI.
 		EdgeApplicationsIdDelete(ctx, state.ID.ValueString()).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			response, err = utils.RetryOn429Delete(func() (*http.Response, error) {
 				return r.client.edgeApplicationsApi.EdgeApplicationsMainSettingsAPI.EdgeApplicationsIdDelete(ctx, state.ID.ValueString()).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here

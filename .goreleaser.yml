@@ -1,5 +1,9 @@
 # Visit https://goreleaser.com for documentation on how to customize this
 # behavior.
+
+# Required by GoReleaser v2; the release workflow pins the tool to `~> v2`.
+version: 2
+
 before:
   hooks:
     - go mod tidy
@@ -29,7 +33,7 @@ builds:
         goarch: "386"
     binary: "{{ .ProjectName }}_v{{ .Version }}"
 archives:
-  - format: zip
+  - formats: [zip]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
 checksum:
   extra_files:
@@ -38,7 +42,7 @@ checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_SHA256SUMS"
   algorithm: sha256
 snapshot:
-  name_template: "{{ incpatch .Version }}"
+  version_template: "{{ incpatch .Version }}"
 signs:
   - artifacts: checksum
     args:
@@ -52,6 +56,8 @@ signs:
       - "--detach-sign"
       - "${artifact}"
 release:
+  # 1.x is a maintenance line: keep the newest 2.x release as GitHub's "Latest".
+  make_latest: false
   extra_files:
     - glob: "terraform-registry-manifest.json"
       name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"

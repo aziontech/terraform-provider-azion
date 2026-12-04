@@ -100,10 +100,10 @@ func (n *VariablesDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 func (n *VariablesDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	variablesResponse, response, err := n.client.variablesApi.VariablesAPI.ApiVariablesList(ctx).Execute() //nolint
 	if err != nil {
-		if response.StatusCode == 429 {
+		if utils.IsRetryableResponse(response) {
 			variablesResponse, response, err = utils.RetryOn429(func() ([]variables.Variable, *http.Response, error) {
 				return n.client.variablesApi.VariablesAPI.ApiVariablesList(ctx).Execute() //nolint
-			}, 5) // Maximum 5 retries
+			})
 
 			if response != nil {
 				defer response.Body.Close() // <-- Close the body here

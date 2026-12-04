@@ -185,69 +185,74 @@ func ExceedsValidRange(resp any, vl any) {
 	}
 }
 
-func SleepAfter429(response *http.Response) error {
-	timeToSleep := response.Header.Get("retry-after")
-	num, err := strconv.Atoi(timeToSleep)
-	if err != nil {
-		return err
+const (
+	// retryBaseDelay is the wait before the first retry.
+	retryBaseDelay = 5 * time.Second
+	// retryMaxDelay caps the wait between two retries.
+	retryMaxDelay = 2 * time.Minute
+)
+
+// sleep is replaced in tests.
+var sleep = time.Sleep
+
+// IsRetryableResponse reports whether a response should be retried:
+// 429 (Too Many Requests) or 502 (Bad Gateway).
+func IsRetryableResponse(response *http.Response) bool {
+	if response == nil {
+		return false
 	}
-	time.Sleep((time.Duration(num) + 1) * time.Second)
-	return nil
+	return response.StatusCode == http.StatusTooManyRequests || response.StatusCode == http.StatusBadGateway
 }
 
-// RetryOn429 retries an API call if the response status is 429.
-func RetryOn429[T any](apiCall func() (T, *http.Response, error), maxRetries int) (T, *http.Response, error) {
-	var result T
-	var response *http.Response
-	var err error
-
-	for i := 0; i < maxRetries; i++ {
-		// Call the API function
-		result, response, err = apiCall()
-
-		// If no error and not a 429, return successfully
-		if err == nil && response.StatusCode != http.StatusTooManyRequests {
-			return result, response, nil
+// retryDelay returns how long to wait before retry number attempt (counted from 0).
+// The wait doubles after each retry, from retryBaseDelay up to retryMaxDelay.
+// A Retry-After header longer than that wait is honored.
+func retryDelay(response *http.Response, attempt int) time.Duration {
+	delay := retryMaxDelay
+	if attempt < 16 {
+		delay = retryBaseDelay * time.Duration(1<<attempt)
+		if delay > retryMaxDelay {
+			delay = retryMaxDelay
 		}
+	}
+	if response != nil {
+		if num, err := strconv.Atoi(response.Header.Get("retry-after")); err == nil {
+			if headerDelay := time.Duration(num+1) * time.Second; headerDelay > delay {
+				delay = headerDelay
+			}
+		}
+	}
+	return delay
+}
 
-		// If error is not 429, return immediately
-		if response.StatusCode != http.StatusTooManyRequests {
+// RetryOn429 retries an API call while the response status is 429 or 502.
+// There is no limit on the number of retries; the wait grows after each one.
+// It stops at the first response that is not retryable, or at an error
+// without a response (for example, a canceled context).
+func RetryOn429[T any](apiCall func() (T, *http.Response, error)) (T, *http.Response, error) {
+	for attempt := 0; ; attempt++ {
+		result, response, err := apiCall()
+		if !IsRetryableResponse(response) {
 			return result, response, err
 		}
-
-		// Sleep before retrying
-		if sleepErr := SleepAfter429(response); sleepErr != nil {
-			return result, response, sleepErr
+		if response.Body != nil {
+			_ = response.Body.Close()
 		}
+		sleep(retryDelay(response, attempt))
 	}
-
-	return result, response, errors.New("max retries exceeded for API request")
 }
 
-// RetryOn429 retries an API call if the response status is 429.
-func RetryOn429Delete(apiCall func() (*http.Response, error), maxRetries int) (*http.Response, error) {
-	var response *http.Response
-	var err error
-
-	for i := 0; i < maxRetries; i++ {
-		// Call the API function
-		response, err = apiCall()
-
-		// If no error and not a 429, return successfully
-		if err == nil && response.StatusCode != http.StatusTooManyRequests {
-			return response, nil
-		}
-
-		// If error is not 429, return immediately
-		if response.StatusCode != http.StatusTooManyRequests {
+// RetryOn429Delete retries a delete call while the response status is 429 or 502.
+// There is no limit on the number of retries; the wait grows after each one.
+func RetryOn429Delete(apiCall func() (*http.Response, error)) (*http.Response, error) {
+	for attempt := 0; ; attempt++ {
+		response, err := apiCall()
+		if !IsRetryableResponse(response) {
 			return response, err
 		}
-
-		// Sleep before retrying
-		if sleepErr := SleepAfter429(response); sleepErr != nil {
-			return response, sleepErr
+		if response.Body != nil {
+			_ = response.Body.Close()
 		}
+		sleep(retryDelay(response, attempt))
 	}
-
-	return response, errors.New("max retries exceeded for API request")
 }
