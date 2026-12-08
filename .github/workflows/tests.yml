@@ -22,7 +22,7 @@ jobs:
           go-version-file: 'go.mod'
 
       - name: install tflint
-        uses: terraform-linters/setup-tflint@444635365d380c7363d1eaee4267317c2445717d # v2.0.1
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
         with:
           # Without a token the "latest" version lookup hits the GitHub API
           # anonymously and fails with "API rate limit exceeded" on shared runners.
@@ -71,7 +71,7 @@ jobs:
             mkdir -p ~/.terraform.d/plugins/github.com/aziontech/azion/0.1.0/"$(go env GOOS)"_"$(go env GOARCH)"/
             ls -lh ~/.terraform.d/plugins/github.com/aziontech/azion/0.1.0/linux_amd64
 
-        - uses: hashicorp/setup-terraform@633666f66e0061ca3b725c73b2ec20cd13a8fdd1 # v2.0.3
+        - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
           with:
            terraform_version: 1.4.6
            terraform_wrapper: false
@@ -132,7 +132,7 @@ jobs:
             mkdir -p ~/.terraform.d/plugins/github.com/aziontech/azion/0.1.0/"$(go env GOOS)"_"$(go env GOARCH)"/
             ls -lh ~/.terraform.d/plugins/github.com/aziontech/azion/0.1.0/linux_amd64
 
-        - uses: hashicorp/setup-terraform@633666f66e0061ca3b725c73b2ec20cd13a8fdd1 # v2.0.3
+        - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
           with:
            terraform_version: 1.4.6
            terraform_wrapper: false
